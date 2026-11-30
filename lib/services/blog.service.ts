@@ -158,11 +158,20 @@ export async function getAllPosts(filter?: PostFilter): Promise<BlogPost[]> {
   try {
     const where = buildPostWhereInput(filter);
 
-    let orderBy: Prisma.PostOrderByWithRelationInput = { createdAt: 'desc' };
+    let orderBy: Prisma.PostOrderByWithRelationInput | Prisma.PostOrderByWithRelationInput[] = [
+      { featured: 'desc' },
+      { createdAt: 'desc' },
+    ];
     if (filter?.sort === 'oldest') {
-      orderBy = { createdAt: 'asc' };
+      orderBy = [
+        { featured: 'desc' },
+        { createdAt: 'asc' },
+      ];
     } else if (filter?.sort === 'popular') {
-      orderBy = { views: 'desc' };
+      orderBy = [
+        { featured: 'desc' },
+        { views: 'desc' },
+      ];
     }
 
     const posts = await prisma.post.findMany({
@@ -245,11 +254,18 @@ export async function getAllPosts(filter?: PostFilter): Promise<BlogPost[]> {
           p.slug.toLowerCase().includes(q)
       );
     }
-    if (filter?.sort === 'oldest') {
-      posts.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-    } else if (filter?.sort === 'popular') {
-      posts.sort((a, b) => (b.views || 0) - (a.views || 0));
-    }
+    posts.sort((a, b) => {
+      if (Boolean(a.featured) !== Boolean(b.featured)) {
+        return a.featured ? -1 : 1;
+      }
+      if (filter?.sort === 'oldest') {
+        return new Date(a.date).getTime() - new Date(b.date).getTime();
+      }
+      if (filter?.sort === 'popular') {
+        return (b.views || 0) - (a.views || 0);
+      }
+      return new Date(b.date).getTime() - new Date(a.date).getTime();
+    });
     if (filter?.skip) {
       posts = posts.slice(filter.skip);
     }
@@ -285,11 +301,20 @@ export async function getPaginatedPosts(
   try {
     const where = buildPostWhereInput(filter);
 
-    let orderBy: Prisma.PostOrderByWithRelationInput = { createdAt: 'desc' };
+    let orderBy: Prisma.PostOrderByWithRelationInput | Prisma.PostOrderByWithRelationInput[] = [
+      { featured: 'desc' },
+      { createdAt: 'desc' },
+    ];
     if (filter?.sort === 'oldest') {
-      orderBy = { createdAt: 'asc' };
+      orderBy = [
+        { featured: 'desc' },
+        { createdAt: 'asc' },
+      ];
     } else if (filter?.sort === 'popular') {
-      orderBy = { views: 'desc' };
+      orderBy = [
+        { featured: 'desc' },
+        { views: 'desc' },
+      ];
     }
 
     const [posts, total] = await Promise.all([

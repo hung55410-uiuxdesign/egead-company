@@ -142,25 +142,32 @@ export default function BlogListClient({
     setCurrentPage(1);
   }, [search, statusFilter, categoryFilter, languageFilter]);
 
-  const filteredPosts = posts.filter((post) => {
-    const matchesSearch =
-      post.title.toLowerCase().includes(search.toLowerCase()) ||
-      post.excerpt.toLowerCase().includes(search.toLowerCase()) ||
-      post.slug.toLowerCase().includes(search.toLowerCase());
+  const filteredPosts = posts
+    .filter((post) => {
+      const matchesSearch =
+        post.title.toLowerCase().includes(search.toLowerCase()) ||
+        post.excerpt.toLowerCase().includes(search.toLowerCase()) ||
+        post.slug.toLowerCase().includes(search.toLowerCase());
 
-    const matchesStatus =
-      statusFilter === "all" || post.status === statusFilter;
+      const matchesStatus =
+        statusFilter === "all" || post.status === statusFilter;
 
-    const matchesCategory =
-      categoryFilter === "all" ||
-      post.tag === categoryFilter ||
-      post.category === categoryFilter;
+      const matchesCategory =
+        categoryFilter === "all" ||
+        post.tag === categoryFilter ||
+        post.category === categoryFilter;
 
-    const matchesLanguage =
-      languageFilter === "all" || (post.locale || "en") === languageFilter;
+      const matchesLanguage =
+        languageFilter === "all" || (post.locale || "en") === languageFilter;
 
-    return matchesSearch && matchesStatus && matchesCategory && matchesLanguage;
-  });
+      return matchesSearch && matchesStatus && matchesCategory && matchesLanguage;
+    })
+    .sort((a, b) => {
+      if (Boolean(a.featured) !== Boolean(b.featured)) {
+        return a.featured ? -1 : 1;
+      }
+      return 0;
+    });
 
   const totalItems = filteredPosts.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
@@ -461,12 +468,21 @@ export default function BlogListClient({
                               </div>
                             )}
                             <div className="min-w-0 flex-1">
-                              <Link
-                                href={`/admin/blogs/${post.id}`}
-                                className="font-bold text-slate-900 group-hover:text-emerald-700 transition-colors line-clamp-1 text-sm"
-                              >
-                                {post.title}
-                              </Link>
+                              <div className="flex items-center gap-2 flex-wrap mb-0.5">
+                                <Link
+                                  href={`/admin/blogs/${post.id}`}
+                                  className="font-bold text-slate-900 group-hover:text-emerald-700 transition-colors line-clamp-1 text-sm"
+                                >
+                                  {post.title}
+                                </Link>
+                                {post.featured && (
+                                  <Badge
+                                    label="Nổi bật"
+                                    variant="warning"
+                                    className="h-5 px-2 text-[10px]"
+                                  />
+                                )}
+                              </div>
                               <span className="text-[11px] text-slate-400 font-mono block mt-0.5 truncate">
                                 {(post.locale || "en") === "vi" ? "/vi" : ""}/articles/{post.slug}
                               </span>

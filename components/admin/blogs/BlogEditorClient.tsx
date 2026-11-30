@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   ArrowLeft,
+  ArrowUp,
   AlertCircle,
   UploadCloud,
   Loader2,
@@ -11,7 +12,7 @@ import Link from 'next/link';
 import { BlogPost, BlogCategory, BlogSibling, PostStatus } from '@/types/blog';
 import type { Locale } from '@/lib/i18n/config';
 import TipTapEditor from '@/components/admin/shared/TipTapEditor';
-import { Card, Button, Badge, Selector, IconButton, useToast, TextInput, TextArea } from '@astryxdesign/core';
+import { Card, Button, Badge, Selector, IconButton, CheckboxInput, useToast, TextInput, TextArea } from '@astryxdesign/core';
 import { useSaveBlogMutation, useCreateBlogTranslationMutation, useUploadMedia } from '@/lib/hooks';
 import AIBlogImportModal from './AIBlogImportModal';
 import { ParsedBlogPost } from '@/lib/utils/aiBlogParser';
@@ -68,8 +69,39 @@ export default function BlogEditorClient({
     initialPost?.status || 'published'
   );
   const [language, setLanguage] = useState<Locale>(initialPost?.locale || 'en');
+  const [featured, setFeatured] = useState<boolean>(initialPost?.featured || false);
+  const [showScrollTop, setShowScrollTop] = useState(false);
   const [isAIModalOpen, setIsAIModalOpen] = useState(false);
   const [uploadFileType, setUploadFileType] = useState<'image' | 'video'>('image');
+
+  // Handle smooth scroll to top & visibility detection
+  useEffect(() => {
+    const mainEl = document.querySelector('main');
+    const handleScroll = () => {
+      const currentScroll = mainEl ? mainEl.scrollTop : window.scrollY;
+      setShowScrollTop(currentScroll > 250);
+    };
+
+    if (mainEl) {
+      mainEl.addEventListener('scroll', handleScroll, { passive: true });
+    }
+    window.addEventListener('scroll', handleScroll, { passive: true });
+
+    return () => {
+      if (mainEl) {
+        mainEl.removeEventListener('scroll', handleScroll);
+      }
+      window.removeEventListener('scroll', handleScroll);
+    };
+  }, []);
+
+  const handleScrollToTop = () => {
+    const mainEl = document.querySelector('main');
+    if (mainEl) {
+      mainEl.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const {
     uploadFile: handleHeroFileUpload,
@@ -170,6 +202,7 @@ export default function BlogEditorClient({
       },
       status: submitStatus,
       locale: language,
+      featured,
     };
 
     saveBlogMutation.mutate(payload);
@@ -415,6 +448,15 @@ export default function BlogEditorClient({
                 placeholder="5 mins read"
                 width="100%"
                 className='h-10 border px-3 text-sm text-gray-900 font-medium'
+              />
+            </div>
+
+            <div className="pt-2 border-t border-slate-100">
+              <CheckboxInput
+                label="Đánh dấu bài viết nổi bật / Promotion"
+                description="Ưu tiên ghim bài viết lên đầu danh sách bài viết và trang Insights"
+                value={featured}
+                onChange={(checked) => setFeatured(checked)}
               />
             </div>
           </Card>
@@ -664,6 +706,19 @@ export default function BlogEditorClient({
         categories={categories}
         onApplyToEditor={handleApplyFromAI}
       />
+
+      {/* Floating Back to Top Button */}
+      {showScrollTop && (
+        <button
+          type="button"
+          onClick={handleScrollToTop}
+          aria-label="Cuộn về đầu trang"
+          title="Cuộn về đầu trang"
+          className="fixed bottom-6 right-6 sm:bottom-8 sm:right-8 z-40 w-11 h-11 rounded-full bg-slate-900/90 hover:bg-slate-900 text-white shadow-xl backdrop-blur-sm flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95 border border-slate-700/60"
+        >
+          <ArrowUp className="w-5 h-5 text-white" />
+        </button>
+      )}
     </div>
   );
 }
