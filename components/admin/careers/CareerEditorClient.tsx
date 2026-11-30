@@ -283,7 +283,7 @@ export default function CareerEditorClient({
           </Card>
 
           {/* Detailed Job Content with Tabbed TipTap Rich Editors */}
-          <Card variant="default" className="rounded-2xl p-6 space-y-4">
+          <Card variant="default" className="rounded-2xl p-6 space-y-4 overflow-visible">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 pb-4">
               <div>
                 <h3 className="text-sm font-extrabold text-slate-900">

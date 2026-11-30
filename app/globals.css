@@ -1213,6 +1213,10 @@ b, strong {
   letter-spacing: normal;
 }
 
+.tiptap-content span[style*='font-size'] {
+  line-height: 1.45;
+}
+
 .tiptap-content p {
   margin-bottom: 1.25rem;
   line-height: 1.8;

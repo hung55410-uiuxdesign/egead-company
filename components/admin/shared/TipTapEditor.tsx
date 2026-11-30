@@ -9,7 +9,7 @@ import Placeholder from '@tiptap/extension-placeholder';
 import Underline from '@tiptap/extension-underline';
 import TextAlign from '@tiptap/extension-text-align';
 import Highlight from '@tiptap/extension-highlight';
-import { TextStyle } from '@tiptap/extension-text-style';
+import { TextStyle, FontSize } from '@tiptap/extension-text-style';
 import { Color } from '@tiptap/extension-color';
 import TaskList from '@tiptap/extension-task-list';
 import TaskItem from '@tiptap/extension-task-item';
@@ -40,6 +40,7 @@ import {
   ListTodo,
   Quote,
   Minus,
+  Plus,
   Highlighter,
   Palette,
   Table as TableIcon,
@@ -50,8 +51,6 @@ import {
   Undo2,
   Redo2,
   RemoveFormatting,
-  Eye,
-  Check,
   X,
   ChevronDown,
   ZoomIn,
@@ -86,6 +85,19 @@ const TEXT_COLORS = [
   { name: 'Cam đất', hex: '#ea580c' },
 ];
 
+const FONT_SIZES = [
+  { label: '12px (Nhỏ)', value: '12px', size: 12 },
+  { label: '14px (Vừa nhỏ)', value: '14px', size: 14 },
+  { label: '16px (Mặc định)', value: '16px', size: 16 },
+  { label: '18px (Lớn vừa)', value: '18px', size: 18 },
+  { label: '20px (Tiêu đề phụ)', value: '20px', size: 20 },
+  { label: '24px (Tiêu đề vừa)', value: '24px', size: 24 },
+  { label: '28px (Tiêu đề lớn)', value: '28px', size: 28 },
+  { label: '32px (Rất lớn)', value: '32px', size: 32 },
+  { label: '36px (Nổi bật)', value: '36px', size: 36 },
+  { label: '48px (Display)', value: '48px', size: 48 },
+];
+
 export default function TipTapEditor({
   content,
   onChange,
@@ -109,10 +121,37 @@ export default function TipTapEditor({
   const [highlightMenuOpen, setHighlightMenuOpen] = useState(false);
   const [colorMenuOpen, setColorMenuOpen] = useState(false);
   const [tableMenuOpen, setTableMenuOpen] = useState(false);
+  const [fontSizeMenuOpen, setFontSizeMenuOpen] = useState(false);
+  const [fontSizeInput, setFontSizeInput] = useState('16');
+  const [isEditingFontSize, setIsEditingFontSize] = useState(false);
 
   const highlightRef = useRef<HTMLDivElement>(null);
   const colorRef = useRef<HTMLDivElement>(null);
   const tableRef = useRef<HTMLDivElement>(null);
+  const fontSizeRef = useRef<HTMLDivElement>(null);
+
+  const syncFontSizeFromEditor = (currentEditor: ReturnType<typeof useEditor>) => {
+    if (!currentEditor) return;
+    const rawAttr = currentEditor.getAttributes('textStyle')?.fontSize as string | undefined;
+    if (rawAttr) {
+      const parsed = parseInt(String(rawAttr).replace(/[^0-9]/g, ''), 10);
+      if (!Number.isNaN(parsed) && parsed > 0) {
+        setFontSizeInput(String(parsed));
+        return;
+      }
+    }
+    if (currentEditor.isActive('heading', { level: 1 })) {
+      setFontSizeInput('32');
+    } else if (currentEditor.isActive('heading', { level: 2 })) {
+      setFontSizeInput('26');
+    } else if (currentEditor.isActive('heading', { level: 3 })) {
+      setFontSizeInput('21');
+    } else if (currentEditor.isActive('heading', { level: 4 })) {
+      setFontSizeInput('18');
+    } else {
+      setFontSizeInput('16');
+    }
+  };
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -128,6 +167,7 @@ export default function TipTapEditor({
         alignments: ['left', 'center', 'right', 'justify'],
       }),
       TextStyle,
+      FontSize,
       Color,
       Highlight.configure({
         multicolor: true,
@@ -181,10 +221,14 @@ export default function TipTapEditor({
           'prose prose-slate max-w-none focus:outline-none min-h-[380px] p-6 text-slate-800 leading-relaxed font-open-sans',
       },
     },
+    onSelectionUpdate: ({ editor: currentEditor }) => {
+      syncFontSizeFromEditor(currentEditor);
+    },
     onUpdate: ({ editor: currentEditor }) => {
       const html = currentEditor.getHTML();
       setRawHtml(html);
       onChange(html);
+      syncFontSizeFromEditor(currentEditor);
 
       // Calculate read time based on word count
       const text = currentEditor.getText();
@@ -234,6 +278,9 @@ export default function TipTapEditor({
       }
       if (tableRef.current && !tableRef.current.contains(e.target as Node)) {
         setTableMenuOpen(false);
+      }
+      if (fontSizeRef.current && !fontSizeRef.current.contains(e.target as Node)) {
+        setFontSizeMenuOpen(false);
       }
     };
 
@@ -396,17 +443,43 @@ export default function TipTapEditor({
     }
   };
 
+  // Font size actions (in px)
+  const applyFontSizePx = (rawValue: string | number) => {
+    const numeric = typeof rawValue === 'number' ? rawValue : parseInt(String(rawValue).replace(/[^0-9]/g, ''), 10);
+    if (Number.isNaN(numeric)) {
+      syncFontSizeFromEditor(editor);
+      return;
+    }
+    const clamped = Math.min(96, Math.max(8, numeric));
+    setFontSizeInput(String(clamped));
+    editor.chain().focus().setFontSize(`${clamped}px`).run();
+  };
+
+  const stepFontSize = (delta: number) => {
+    const current = parseInt(fontSizeInput, 10) || 16;
+    applyFontSizePx(current + delta);
+  };
+
+  const resetFontSize = () => {
+    editor.chain().focus().unsetFontSize().run();
+    syncFontSizeFromEditor(editor);
+    setFontSizeMenuOpen(false);
+  };
+
   return (
     <div
       className={`bg-white font-open-sans transition-all ${isFullscreen
         ? 'fixed inset-0 z-50 flex flex-col h-screen w-screen overflow-hidden'
-        : 'border border-slate-200 rounded-xl overflow-hidden flex flex-col'
+        : 'border border-slate-200 rounded-xl flex flex-col'
         }`}
     >
       {/* =========================================================================
           TOP BAR: Modes, Focus Controls, Zoom & Fullscreen
           ========================================================================= */}
-      <div className="bg-slate-50 border-b border-slate-200 px-4 py-2.5 flex items-center justify-between flex-wrap gap-3">
+      <div
+        className={`bg-slate-50 border-b border-slate-200 px-4 py-2.5 flex items-center justify-between flex-wrap gap-3 ${!isFullscreen ? 'rounded-t-xl' : ''
+          }`}
+      >
         {/* Left: Tabs Switcher */}
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1 bg-slate-200/80 p-1 rounded-lg">
@@ -557,10 +630,16 @@ export default function TipTapEditor({
       </div>
 
       {/* =========================================================================
-          TOOLBAR (When in WYSIWYG Editor mode)
+          STICKY TOOLBAR & INLINE ACTION BARS (When in WYSIWYG Editor mode)
           ========================================================================= */}
       {activeTab === 'editor' && (
-        <div className="border-b border-slate-200 bg-white p-2 flex items-center flex-wrap gap-1 sticky top-0 z-20">
+        <div
+          className={`bg-white ${isFullscreen
+            ? 'z-20'
+            : 'sticky -top-6 sm:-top-8 z-30 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.06)]'
+            }`}
+        >
+        <div className="border-b border-slate-200 bg-white p-2 flex items-center flex-wrap gap-1">
           {/* Group 1: Text Structure */}
           <div className="flex items-center gap-0.5 pr-1.5 border-r border-slate-200">
             <button
@@ -616,6 +695,111 @@ export default function TipTapEditor({
             >
               <Heading4 className="w-4 h-4" />
             </button>
+          </div>
+
+          {/* Group 1.5: Font Size Input & Preset Selector */}
+          <div className="relative flex items-center gap-0.5 px-1.5 border-r border-slate-200" ref={fontSizeRef}>
+            <button
+              type="button"
+              onClick={() => stepFontSize(-2)}
+              className="p-1.5 rounded text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+              title="Giảm cỡ chữ (-2px)"
+            >
+              <Minus className="w-3.5 h-3.5" />
+            </button>
+
+            <div className="flex items-center border border-slate-200 rounded-md bg-slate-50/70 focus-within:bg-white focus-within:border-emerald-500 focus-within:ring-1 focus-within:ring-emerald-500/30">
+              <input
+                type="text"
+                inputMode="numeric"
+                value={fontSizeInput}
+                onFocus={() => setIsEditingFontSize(true)}
+                onChange={(e) => {
+                  const digitsOnly = e.target.value.replace(/[^0-9]/g, '');
+                  setFontSizeInput(digitsOnly);
+                }}
+                onBlur={() => {
+                  setIsEditingFontSize(false);
+                  if (fontSizeInput.trim()) {
+                    applyFontSizePx(fontSizeInput);
+                  } else {
+                    syncFontSizeFromEditor(editor);
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    applyFontSizePx(fontSizeInput);
+                    (e.target as HTMLInputElement).blur();
+                  } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    stepFontSize(1);
+                  } else if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    stepFontSize(-1);
+                  }
+                }}
+                className="w-9 h-7 text-center text-xs font-semibold text-slate-800 bg-transparent focus:outline-none"
+                title="Nhập cỡ chữ (8px - 96px) và nhấn Enter"
+                aria-label="Cỡ chữ (px)"
+              />
+              <button
+                type="button"
+                onClick={() => setFontSizeMenuOpen(!fontSizeMenuOpen)}
+                className="px-1 h-7 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-r-md flex items-center justify-center border-l border-slate-200/80"
+                title="Chọn cỡ chữ có sẵn"
+              >
+                <ChevronDown className="w-3 h-3" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => stepFontSize(2)}
+              className="p-1.5 rounded text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+              title="Tăng cỡ chữ (+2px)"
+            >
+              <Plus className="w-3.5 h-3.5" />
+            </button>
+
+            {fontSizeMenuOpen && (
+              <div className="absolute top-full left-1.5 mt-1 bg-white border border-slate-300 rounded-lg p-1.5 z-40 w-44 shadow-lg space-y-0.5">
+                <span className="text-[11px] font-bold text-slate-500 block px-2 py-1">
+                  Cỡ chữ văn bản (px)
+                </span>
+                <div className="max-h-56 overflow-y-auto space-y-0.5">
+                  {FONT_SIZES.map((item) => {
+                    const isActiveSize = !isEditingFontSize && fontSizeInput === String(item.size);
+                    return (
+                      <button
+                        key={item.value}
+                        type="button"
+                        onClick={() => {
+                          applyFontSizePx(item.size);
+                          setFontSizeMenuOpen(false);
+                        }}
+                        className={`w-full text-left flex items-center justify-between px-2.5 py-1.5 rounded text-xs transition ${isActiveSize
+                          ? 'bg-emerald-50 text-emerald-800 font-bold'
+                          : 'text-slate-700 hover:bg-slate-100'
+                          }`}
+                      >
+                        <span>{item.label}</span>
+                        {isActiveSize && <span className="text-emerald-600 text-[11px]">Đang chọn</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="border-t border-slate-100 pt-1 mt-1">
+                  <button
+                    type="button"
+                    onClick={resetFontSize}
+                    className="w-full text-left text-[11px] text-slate-600 hover:bg-slate-100 px-2.5 py-1.5 rounded transition"
+                  >
+                    Khôi phục cỡ chữ mặc định
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Group 2: Inline Typography Marks */}
@@ -1014,10 +1198,9 @@ export default function TipTapEditor({
             </button>
           </div>
         </div>
-      )}
 
       {/* =========================================================================
-          MODALS / INLINE ACTION BARS
+          MODALS / INLINE ACTION BARS (Inside Sticky Container)
           ========================================================================= */}
 
       {/* Link Bar */}
@@ -1196,6 +1379,8 @@ export default function TipTapEditor({
           </button>
         </div>
       )}
+        </div>
+      )}
 
       {/* =========================================================================
           MAIN EDITING / PREVIEW CANVAS (100% VISUAL PARITY)
@@ -1266,7 +1451,10 @@ export default function TipTapEditor({
       {/* =========================================================================
           BOTTOM STATUS BAR
           ========================================================================= */}
-      <div className="bg-slate-50 border-t border-slate-200 px-4 py-2 flex items-center justify-between text-xs text-slate-500 font-medium">
+      <div
+        className={`bg-slate-50 border-t border-slate-200 px-4 py-2 flex items-center justify-between text-xs text-slate-500 font-medium ${!isFullscreen ? 'rounded-b-xl' : ''
+          }`}
+      >
         <div className="flex items-center gap-3">
           <span>{currentWords} từ</span>
           <span>•</span>
@@ -1280,13 +1468,11 @@ export default function TipTapEditor({
             {isFullscreen ? 'Nhấn Esc hoặc nút Thu nhỏ để thoát Zen Mode' : 'Hỗ trợ phím tắt: Ctrl+B (Đậm), Ctrl+I (Nghiêng), Ctrl+U (Gạch chân)'}
           </span>
           {activeTab === 'preview' ? (
-            <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 text-[11px]">
-              <Eye className="w-3 h-3 text-emerald-600" />
+            <span className="inline-flex items-center text-emerald-700 font-semibold bg-emerald-50 px-2.5 py-0.5 rounded border border-emerald-200 text-[11px]">
               <span>Chế độ xem trước (Chỉ đọc)</span>
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 text-[11px]">
-              <Check className="w-3 h-3 text-emerald-600" />
+            <span className="inline-flex items-center text-emerald-700 font-semibold bg-emerald-50 px-2.5 py-0.5 rounded border border-emerald-200 text-[11px]">
               <span>Tự động đồng bộ</span>
             </span>
           )}
@@ -1302,6 +1488,10 @@ export default function TipTapEditor({
           outline: none;
           font-family: 'Open Sans', -apple-system, BlinkMacSystemFont, sans-serif;
           color: #334155;
+        }
+        .tiptap span[style*='font-size'],
+        .tiptap-content span[style*='font-size'] {
+          line-height: 1.45;
         }
         .tiptap p,
         .tiptap-content p {
