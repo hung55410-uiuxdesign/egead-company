@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useLocale, useT } from '@/components/providers/LocaleProvider';
 import {
   Upload,
   CheckCircle2,
@@ -18,6 +19,8 @@ export default function JobApplicationForm({
   positionTitle,
   jobId,
 }: JobApplicationFormProps) {
+  const t = useT().careers.form;
+  const locale = useLocale();
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
@@ -42,7 +45,7 @@ export default function JobApplicationForm({
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
       if (file.size > 15 * 1024 * 1024) {
-        setErrorMsg('Dung lượng tệp không được vượt quá 15MB.');
+        setErrorMsg(t.errFileSize);
         return;
       }
       setSelectedFile(file);
@@ -58,12 +61,12 @@ export default function JobApplicationForm({
       !formData.email.trim() ||
       !formData.phone.trim()
     ) {
-      setErrorMsg('Vui lòng điền đầy đủ các trường thông tin bắt buộc (*).');
+      setErrorMsg(t.errRequired);
       return;
     }
 
     if (!selectedFile) {
-      setErrorMsg('Vui lòng tải lên tệp CV / Hồ sơ ứng tuyển (PDF, DOC, DOCX).');
+      setErrorMsg(t.errNoFile);
       return;
     }
 
@@ -97,15 +100,16 @@ export default function JobApplicationForm({
       const result = await res.json();
 
       if (!res.ok || !result.success) {
+        // Server messages are written in Vietnamese, so only show them on the Vietnamese site.
         throw new Error(
-          result.error || 'Nộp hồ sơ thất bại. Vui lòng thử lại sau.'
+          (locale === 'vi' && result.error) || t.errSubmit
         );
       }
 
       setIsSubmitted(true);
     } catch (err: any) {
       setErrorMsg(
-        err?.message || 'Có lỗi xảy ra trong quá trình nộp hồ sơ. Vui lòng thử lại.'
+        err?.message || t.errGeneric
       );
     } finally {
       setIsSubmitting(false);
@@ -119,12 +123,12 @@ export default function JobApplicationForm({
           <CheckCircle2 className="w-7 h-7" />
         </div>
         <h3 className="text-xl font-bold text-slate-900 mb-2">
-          Ứng tuyển thành công!
+          {t.successTitle}
         </h3>
         <p className="text-slate-600 text-xs sm:text-sm leading-relaxed mb-6 max-w-sm mx-auto">
-          Cảm ơn bạn đã nộp hồ sơ cho vị trí{' '}
-          <span className="font-semibold text-slate-900">{positionTitle}</span>.
-          Đội ngũ tuyển dụng sẽ xem xét hồ sơ và liên hệ với bạn trong vòng 2-3 ngày làm việc.
+          {t.successBefore}{' '}
+          <span className="font-semibold text-slate-900">{positionTitle}</span>.{' '}
+          {t.successAfter}
         </p>
         <button
           type="button"
@@ -141,7 +145,7 @@ export default function JobApplicationForm({
           }}
           className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-medium text-xs transition"
         >
-          Nộp hồ sơ khác
+          {t.another}
         </button>
       </div>
     );
@@ -151,10 +155,10 @@ export default function JobApplicationForm({
     <div>
       <div className="mb-6">
         <h3 className="text-xl sm:text-2xl font-bold text-slate-900 mb-1 leading-snug">
-          Ứng tuyển vị trí này
+          {t.title}
         </h3>
         <p className="text-xs text-slate-600 leading-relaxed">
-          Gửi thông tin và đính kèm CV của bạn để gia nhập đội ngũ The Human Inc
+          {t.subtitle}
         </p>
       </div>
 
@@ -169,7 +173,7 @@ export default function JobApplicationForm({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Họ (First Name) <span className="text-red-500">*</span>
+              {t.firstName} <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
@@ -177,14 +181,14 @@ export default function JobApplicationForm({
               required
               value={formData.firstName}
               onChange={handleInputChange}
-              placeholder="VD: Alex"
+              placeholder={t.firstNamePlaceholder}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 outline-none transition text-xs sm:text-sm text-slate-900 bg-white"
             />
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Tên (Last Name) <span className="text-red-500">*</span>
+              {t.lastName} <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
@@ -192,7 +196,7 @@ export default function JobApplicationForm({
               required
               value={formData.lastName}
               onChange={handleInputChange}
-              placeholder="VD: Nguyễn"
+              placeholder={t.lastNamePlaceholder}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 outline-none transition text-xs sm:text-sm text-slate-900 bg-white"
             />
           </div>
@@ -201,7 +205,7 @@ export default function JobApplicationForm({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Địa chỉ Email <span className="text-red-500">*</span>
+              {t.email} <span className="text-red-500">*</span>
             </label>
             <input
               type="email"
@@ -209,14 +213,14 @@ export default function JobApplicationForm({
               required
               value={formData.email}
               onChange={handleInputChange}
-              placeholder="alex.nguyen@example.com"
+              placeholder={t.emailPlaceholder}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 outline-none transition text-xs sm:text-sm text-slate-900 bg-white"
             />
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Số điện thoại <span className="text-red-500">*</span>
+              {t.phone} <span className="text-red-500">*</span>
             </label>
             <input
               type="tel"
@@ -224,7 +228,7 @@ export default function JobApplicationForm({
               required
               value={formData.phone}
               onChange={handleInputChange}
-              placeholder="+84 90 123 4567"
+              placeholder={t.phonePlaceholder}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 outline-none transition text-xs sm:text-sm text-slate-900 bg-white"
             />
           </div>
@@ -232,9 +236,9 @@ export default function JobApplicationForm({
 
         <div>
           <label className="block text-xs font-semibold text-slate-700 mb-1">
-            Tải lên CV / Resume <span className="text-red-500">*</span>
+            {t.cvLabel} <span className="text-red-500">*</span>
             <span className="text-slate-400 font-normal ml-1">
-              (PDF, DOC, DOCX tối đa 15MB)
+              {t.cvHint}
             </span>
           </label>
           <div className="relative border-2 border-dashed border-slate-200 hover:border-slate-400 rounded-2xl p-4 text-center transition cursor-pointer bg-white">
@@ -249,12 +253,12 @@ export default function JobApplicationForm({
               <p className="text-xs font-semibold text-slate-800">
                 {selectedFile
                   ? selectedFile.name
-                  : 'Bấm hoặc kéo thả tệp CV vào đây'}
+                  : t.dropTitle}
               </p>
               <p className="text-[11px] text-slate-400 mt-0.5">
                 {selectedFile
                   ? `${(selectedFile.size / 1024 / 1024).toFixed(2)} MB`
-                  : 'Hỗ trợ định dạng PDF, DOCX'}
+                  : t.dropHint}
               </p>
             </div>
           </div>
@@ -262,14 +266,14 @@ export default function JobApplicationForm({
 
         <div>
           <label className="block text-xs font-semibold text-slate-700 mb-1">
-            Thư giới thiệu / Lời nhắn (Cover Letter)
+            {t.coverLetter}
           </label>
           <textarea
             name="message"
             rows={3}
             value={formData.message}
             onChange={handleInputChange}
-            placeholder="Giới thiệu ngắn gọn về kinh nghiệm, thế mạnh hoặc lý do bạn muốn ứng tuyển..."
+            placeholder={t.coverPlaceholder}
             className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 outline-none transition text-xs sm:text-sm text-slate-900 bg-white resize-y font-normal"
           />
         </div>
@@ -282,11 +286,11 @@ export default function JobApplicationForm({
           {isSubmitting ? (
             <>
               <Loader2 className="w-4 h-4 animate-spin" />
-              <span>Đang gửi hồ sơ...</span>
+              <span>{t.submitting}</span>
             </>
           ) : (
             <>
-              <span>Nộp hồ sơ ứng tuyển</span>
+              <span>{t.submit}</span>
               <ArrowRight className="w-4 h-4" />
             </>
           )}
