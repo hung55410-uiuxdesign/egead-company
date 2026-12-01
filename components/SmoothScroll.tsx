@@ -30,7 +30,13 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
 
     rafId = requestAnimationFrame(raf);
 
+    const handleScrollToTop = () => {
+      lenis.scrollTo(0, { duration: 1.0 });
+    };
+    window.addEventListener('egead:scroll-to-top', handleScrollToTop);
+
     return () => {
+      window.removeEventListener('egead:scroll-to-top', handleScrollToTop);
       cancelAnimationFrame(rafId);
       lenis.destroy();
       lenisRef.current = null;

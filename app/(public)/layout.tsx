@@ -2,6 +2,7 @@ import React from 'react';
 import Header from '@/components/header';
 import Footer from '@/components/footer';
 import SmoothScroll from '@/components/SmoothScroll';
+import BackToTopButton from '@/components/BackToTopButton';
 import GridBackground from '@/components/background/GridBackground';
 import QueryProvider from '@/components/providers/QueryProvider';
 import {
@@ -41,6 +42,7 @@ export default async function PublicLayout({
         <div className="relative z-10">
           <Footer initialConfig={footerConfig} />
         </div>
+        <BackToTopButton />
       </SmoothScroll>
     </QueryProvider>
     </LocaleProvider>
