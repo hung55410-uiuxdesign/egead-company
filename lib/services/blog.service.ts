@@ -99,7 +99,20 @@ function buildPostWhereInput(filter?: PostFilter): Prisma.PostWhereInput {
     if (aliasSlug) {
       categoryConditions.push(
         { category: { is: { slug: { equals: aliasSlug, mode: 'insensitive' } } } },
-        { categoryName: { equals: aliasSlug, mode: 'insensitive' } }
+        { categoryName: { equals: aliasSlug, mode: 'insensitive' } },
+        // Include published posts with unlinked/legacy categories (categoryId: null) under /blog
+        // as long as they don't explicitly belong to another dedicated section
+        {
+          AND: [
+            { categoryId: null },
+            {
+              categoryName: {
+                notIn: ['Announcements', 'Webinars', 'White Papers'],
+                mode: 'insensitive',
+              },
+            },
+          ],
+        }
       );
     }
 
@@ -496,6 +509,19 @@ export async function getInsightsHubData(locale?: Locale): Promise<InsightsHubDa
           pTagLower === catNameLower ||
           pTagLower.replace(/\s+/g, '-') === catSlugLower
         );
+      }
+
+      // 4. Include orphan posts (no linked categoryId in DB) under Blog section
+      if ((catSlugLower === 'blog' || catSlugLower === 'blogs') && !p.categoryId) {
+        const belongsToOtherCategory = effectiveCategories.some((other) => {
+          const otherSlug = other.slug.toLowerCase().trim();
+          if (otherSlug === 'blog' || otherSlug === 'blogs') return false;
+          return (
+            pCatLower === other.name.toLowerCase().trim() ||
+            pCatSlug === otherSlug
+          );
+        });
+        if (!belongsToOtherCategory) return true;
       }
 
       return false;

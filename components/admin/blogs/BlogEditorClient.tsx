@@ -48,11 +48,19 @@ export default function BlogEditorClient({
       : initialPost.content
     : '';
 
+  // Default category: prefer "Blog" from DB categories, fallback to first DB category
+  const defaultCategory =
+    categories.find(
+      (c) => c.slug.toLowerCase() === 'blog' || c.name.toLowerCase() === 'blog'
+    )?.name ||
+    categories[0]?.name ||
+    'Blog';
+
   const [title, setTitle] = useState(initialPost?.title || '');
   const [slug, setSlug] = useState(initialPost?.slug || '');
   const [subtitle, setSubtitle] = useState(initialPost?.subtitle || '');
   const [tag, setTag] = useState(initialPost?.tag || 'Market Expansion');
-  const [category, setCategory] = useState(initialPost?.category || 'E-Commerce');
+  const [category, setCategory] = useState(initialPost?.category || defaultCategory);
   const [readTime, setReadTime] = useState(initialPost?.readTime || '5 mins read');
   const [heroImage, setHeroImage] = useState(
     initialPost?.heroImage || '/assets/case_brother.jpg'

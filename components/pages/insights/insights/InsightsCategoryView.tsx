@@ -48,6 +48,9 @@ export default function InsightsCategoryView({
     });
 
     result = [...result].sort((a, b) => {
+      if (Boolean(a.featured) !== Boolean(b.featured)) {
+        return a.featured ? -1 : 1;
+      }
       if (selectedSort === "newest") {
         return new Date(b.date).getTime() - new Date(a.date).getTime();
       }
